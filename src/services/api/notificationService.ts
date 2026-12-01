@@ -1,4 +1,4 @@
-import { api } from './api'
+import * as client from '../http/client'
 import { readAuthSession } from '../sessionStorage'
 import { isArrayOf, readMockState, writeMockState } from '../mocks/storage'
 import type {
@@ -79,7 +79,7 @@ function getNextLocalNotificationId(notifications: NotificationResponse[]) {
 
 export const notificationService: NotificationService = {
   async list(signal?: AbortSignal): Promise<NotificationResponse[]> {
-    const { data } = await api.get<NotificationResponse[]>('/notifications', { signal })
+    const data = await client.get<NotificationResponse[]>('/notifications', signal)
     const recipientId = readAuthSession()?.user.profile.id
     const localNotifications = readLocalNotifications()
       .filter((notification) => notification.recipientId === recipientId)
@@ -159,18 +159,18 @@ export const notificationService: NotificationService = {
       return structuredClone(updatedNotification)
     }
 
-    const { data } = await api.patch<NotificationResponse>(
+    const data = await client.patch<NotificationResponse>(
       `/notifications/${notificationId}/read`,
       undefined,
-      { signal },
+      signal,
     )
     return data
   },
 
   async markAllAsRead(signal?: AbortSignal): Promise<NotificationResponse[]> {
     const recipientId = readAuthSession()?.user.profile.id
-    const [{ data }, localNotifications] = await Promise.all([
-      api.get<NotificationResponse[]>('/notifications', { signal }),
+    const [data, localNotifications] = await Promise.all([
+      client.get<NotificationResponse[]>('/notifications', signal),
       Promise.resolve(readLocalNotifications()),
     ])
     const updatedNotifications = await Promise.all(
@@ -188,8 +188,8 @@ export const notificationService: NotificationService = {
 
   async markProposalInviteAsRead(proposalId: number, signal?: AbortSignal) {
     const recipientId = readAuthSession()?.user.profile.id
-    const [{ data }, localNotifications] = await Promise.all([
-      api.get<NotificationResponse[]>('/notifications', { signal }),
+    const [data, localNotifications] = await Promise.all([
+      client.get<NotificationResponse[]>('/notifications', signal),
       Promise.resolve(readLocalNotifications()),
     ])
     const updatedNotifications = await Promise.all(

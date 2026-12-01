@@ -1,4 +1,3 @@
-import axios from 'axios'
 import { useEffect, useState } from 'react'
 import { getServiceErrorMessage } from '../services/errorMessage'
 import { userService } from '../services/userService'
@@ -12,7 +11,8 @@ interface ProfessorState {
 }
 
 function isAbortError(error: unknown): boolean {
-  return axios.isCancel(error) || (error instanceof Error && (error.name === 'AbortError' || error.name === 'CanceledError'))
+  return error instanceof DOMException && error.name === 'AbortError'
+    || (error instanceof Error && error.name === 'AbortError')
 }
 
 export function useOpportunityProfessors(professorIds: number[], currentUser: UserProfile) {

@@ -1,6 +1,6 @@
 import type { AuthSession, UserProfile } from '../types/domain'
 
-const SESSION_KEY = 'oportuniza.auth-session'
+export const SESSION_KEY = 'oportuniza.auth-session'
 export const AUTH_SESSION_EXPIRED_EVENT = 'oportuniza:auth-session-expired'
 
 function isOptionalString(value: unknown) {
@@ -60,7 +60,7 @@ function isAuthSession(value: unknown): value is AuthSession {
 }
 
 export function readAuthSession(): AuthSession | null {
-  const storedSession = localStorage.getItem(SESSION_KEY)
+  const storedSession = sessionStorage.getItem(SESSION_KEY)
   if (storedSession === null) return null
 
   let parsedSession: unknown
@@ -80,9 +80,9 @@ export function readAuthSession(): AuthSession | null {
 }
 
 export function writeAuthSession(session: AuthSession) {
-  localStorage.setItem(SESSION_KEY, JSON.stringify(session))
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify(session))
 }
 
 export function clearAuthSession() {
-  localStorage.removeItem(SESSION_KEY)
+  sessionStorage.removeItem(SESSION_KEY)
 }

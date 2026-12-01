@@ -1,4 +1,4 @@
-import { api } from './api'
+import * as client from '../http/client'
 import type {
   OpportunityCreateRequest,
   OpportunityPatchRequest,
@@ -9,36 +9,30 @@ import type { OpportunityService } from '../opportunityService'
 
 export const opportunityService: OpportunityService = {
   async list(signal?: AbortSignal) {
-    const { data } = await api.get<OpportunityResponse[]>('/opportunities', { signal })
-    return data
+    return client.get<OpportunityResponse[]>('/opportunities', signal)
   },
 
   async listByProfessor(signal?: AbortSignal) {
-    const { data } = await api.get<OpportunityResponse[]>('/professors/opportunities', { signal })
-    return data
+    return client.get<OpportunityResponse[]>('/professors/opportunities', signal)
   },
 
   async getById(opportunityId, signal?: AbortSignal) {
-    const { data } = await api.get<OpportunityResponse>(`/opportunities/${opportunityId}`, { signal })
-    return data
+    return client.get<OpportunityResponse>(`/opportunities/${opportunityId}`, signal)
   },
 
   async create(input: OpportunityCreateRequest, signal?: AbortSignal) {
-    const { data } = await api.post<OpportunityResponse>('/professors/opportunities', input, { signal })
-    return data
+    return client.post<OpportunityResponse>('/professors/opportunities', input, signal)
   },
 
   async update(opportunityId: number, input: OpportunityUpdateRequest, signal?: AbortSignal) {
-    const { data } = await api.put<OpportunityResponse>(`/opportunities/${opportunityId}`, input, { signal })
-    return data
+    return client.put<OpportunityResponse>(`/opportunities/${opportunityId}`, input, signal)
   },
 
   async patch(opportunityId: number, input: OpportunityPatchRequest, signal?: AbortSignal) {
-    const { data } = await api.patch<OpportunityResponse>(`/opportunities/${opportunityId}`, input, { signal })
-    return data
+    return client.patch<OpportunityResponse>(`/opportunities/${opportunityId}`, input, signal)
   },
 
   async remove(opportunityId: number, signal?: AbortSignal) {
-    await api.delete(`/opportunities/${opportunityId}`, { signal })
+    await client.del(`/opportunities/${opportunityId}`, signal)
   },
 }

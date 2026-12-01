@@ -1,4 +1,3 @@
-import axios from 'axios'
 import { useCallback, useEffect, useState } from 'react'
 import { getServiceErrorMessage } from '../services/errorMessage'
 import { useNotificationActions } from './useNotificationActions'
@@ -71,7 +70,8 @@ const emptyData: MyProjectsData = {
 }
 
 function isAbortError(error: unknown): boolean {
-  return axios.isCancel(error) || (error instanceof Error && (error.name === 'AbortError' || error.name === 'CanceledError'))
+  return error instanceof DOMException && error.name === 'AbortError'
+    || (error instanceof Error && error.name === 'AbortError')
 }
 
 function isPendingCandidacy(status: CandidacyStatus) {

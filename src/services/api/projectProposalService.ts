@@ -1,4 +1,4 @@
-import { api } from './api'
+import * as client from '../http/client'
 import { readAuthSession } from '../sessionStorage'
 import type {
   ProjectProposalCard,
@@ -26,13 +26,13 @@ function toCard(proposal: ProjectProposalResponse): ProjectProposalCard {
 
 export const projectProposalService: ProjectProposalService = {
   async list(signal?: AbortSignal) {
-    const { data } = await api.get<ProjectProposalResponse[]>('/project-proposals', { signal })
+    const data = await client.get<ProjectProposalResponse[]>('/project-proposals', signal)
     const currentUser = readAuthSession()?.user
     return data.map(toCard).filter((proposal) => canViewStudentProposal(proposal, currentUser))
   },
 
   async listByStudent(signal?: AbortSignal) {
-    const { data } = await api.get<ProjectProposalResponse[]>('/students/project-proposals', { signal })
+    const data = await client.get<ProjectProposalResponse[]>('/students/project-proposals', signal)
     const currentUser = readAuthSession()?.user
     return data.map(toCard).filter((proposal) => canViewStudentProposal(proposal, currentUser))
   },
@@ -54,10 +54,10 @@ export const projectProposalService: ProjectProposalService = {
       status: input.status,
       publishedAt: input.publishedAt,
     }
-    const { data } = await api.post<ProjectProposalResponse>(
+    const data = await client.post<ProjectProposalResponse>(
       '/students/project-proposals',
       request,
-      { signal },
+      signal,
     )
     return {
       ...toCard(data),
@@ -70,10 +70,10 @@ export const projectProposalService: ProjectProposalService = {
   },
 
   async patch(proposalId: number, input: ProjectProposalPatchRequest, signal?: AbortSignal) {
-    const { data } = await api.patch<ProjectProposalResponse>(
+    const data = await client.patch<ProjectProposalResponse>(
       `/project-proposals/${proposalId}`,
       input,
-      { signal },
+      signal,
     )
     const proposal = toCard(data)
     return {
@@ -92,10 +92,10 @@ export const projectProposalService: ProjectProposalService = {
   ) {
     const session = readAuthSession()
     if (!session) throw new Error('Entre para responder ao convite.')
-    const { data } = await api.patch<ProjectProposalResponse>(
+    const data = await client.patch<ProjectProposalResponse>(
       `/project-proposals/${proposalId}/invites/me`,
       { status: decision },
-      { signal },
+      signal,
     )
     const proposal = toCard(data)
     const userId = String(session.user.profile.id)

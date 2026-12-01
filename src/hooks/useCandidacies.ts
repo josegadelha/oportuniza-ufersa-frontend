@@ -1,4 +1,3 @@
-import axios from 'axios'
 import { useCallback, useEffect, useState } from 'react'
 import { candidacyService } from '../services/candidacyService'
 import type { CandidacyResponse } from '../types/domain'
@@ -6,7 +5,8 @@ import type { ServiceResult } from '../services/result'
 import { getServiceErrorMessage } from '../services/errorMessage'
 
 function isAbortError(error: unknown): boolean {
-  return axios.isCancel(error) || (error instanceof Error && (error.name === 'AbortError' || error.name === 'CanceledError'))
+  return error instanceof DOMException && error.name === 'AbortError'
+    || (error instanceof Error && error.name === 'AbortError')
 }
 
 export function useCandidacies(studentId: number | null) {

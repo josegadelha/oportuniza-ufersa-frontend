@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { AuthContext } from './auth-context'
 import { authService } from '../services/authService'
 import { getServiceErrorMessage } from '../services/errorMessage'
-import { AUTH_SESSION_EXPIRED_EVENT } from '../services/sessionStorage'
+import { AUTH_SESSION_EXPIRED_EVENT, HttpError } from '../services/http/client'
 import type { LoginCredentials, UserProfile } from '../types/domain'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -40,7 +40,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(await authService.login(credentials))
       return true
     } catch (loginError) {
-      setError(getServiceErrorMessage(loginError, 'Não foi possível concluir o acesso. Tente novamente.'))
+      const message = loginError instanceof HttpError && (
+        loginError.status === 401 || loginError.status === 403
+      )
+        ? 'Usuário ou senha incorretos. Verifique os dados e tente novamente.'
+        : getServiceErrorMessage(loginError, 'Não foi possível concluir o acesso. Tente novamente.')
+      setError(message)
       return false
     } finally {
       setIsLoading(false)

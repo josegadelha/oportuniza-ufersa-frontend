@@ -1,40 +1,36 @@
-import { api } from './api'
+import * as client from '../http/client'
 import { readAuthSession } from '../sessionStorage'
 import type { ProposalInterestResponse, ProposalInterestStatus } from '../../types/domain'
 import type { ProposalInterestService } from '../proposalInterestService'
 
 export const proposalInterestService: ProposalInterestService = {
   async list(signal?: AbortSignal) {
-    const { data } = await api.get<ProposalInterestResponse[]>('/proposal-interests', { signal })
-    return data
+    return client.get<ProposalInterestResponse[]>('/proposal-interests', signal)
   },
 
   async listByProposal(projectProposalId, signal?: AbortSignal) {
-    const { data } = await api.get<ProposalInterestResponse[]>(
+    return client.get<ProposalInterestResponse[]>(
       `/project-proposals/${projectProposalId}/interests`,
-      { signal },
+      signal,
     )
-    return data
   },
 
   async createForProposal(projectProposalId, signal?: AbortSignal) {
     const session = readAuthSession()
     if (!session) throw new Error('Entre na plataforma para registrar interesse na proposta.')
 
-    const { data } = await api.post<ProposalInterestResponse>(
+    return client.post<ProposalInterestResponse>(
       `/project-proposals/${projectProposalId}/interests`,
       { userId: session.user.profile.id },
-      { signal },
+      signal,
     )
-    return data
   },
 
   async updateStatus(interestId: number, status: ProposalInterestStatus, signal?: AbortSignal) {
-    const { data } = await api.patch<ProposalInterestResponse>(
+    return client.patch<ProposalInterestResponse>(
       `/proposal-interests/${interestId}`,
       { status },
-      { signal },
+      signal,
     )
-    return data
   },
 }

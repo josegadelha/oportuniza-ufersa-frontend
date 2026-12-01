@@ -1,4 +1,3 @@
-import axios from 'axios'
 import { useCallback, useEffect, useState } from 'react'
 import { getServiceErrorMessage } from '../services/errorMessage'
 import { projectProposalService } from '../services/projectProposalService'
@@ -13,7 +12,8 @@ import type {
 import type { ServiceResult } from '../services/result'
 
 function isAbortError(error: unknown): boolean {
-  return axios.isCancel(error) || (error instanceof Error && (error.name === 'AbortError' || error.name === 'CanceledError'))
+  return error instanceof DOMException && error.name === 'AbortError'
+    || (error instanceof Error && error.name === 'AbortError')
 }
 
 export function useProjectProposals() {

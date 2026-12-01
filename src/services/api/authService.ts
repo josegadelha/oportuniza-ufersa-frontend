@@ -1,4 +1,4 @@
-import { api, setApiAccessToken } from './api'
+import * as client from '../http/client'
 import { clearAuthSession, readAuthSession, writeAuthSession } from '../sessionStorage'
 import { userService } from '../userService'
 import type {
@@ -37,28 +37,34 @@ export const authService: AuthService = {
       username: credentials.username,
       password: credentials.password,
     }
-    const { data } = await api.post<AuthTokenResponse>('/auth/login', request)
-    const role = getRoleFromToken(data.token)
-    setApiAccessToken(data.token)
+    const response = await client.post<AuthTokenResponse>('/auth/login', request)
+    const role = getRoleFromToken(response.token)
+
+    // Write token to sessionStorage immediately after receiving it
+    // This ensures subsequent API calls (like getCurrentProfile) have access to the token
+    const tempSession: AuthSession = {
+      accessToken: response.token,
+      user: { role, profile: {} } as any,
+    }
+    writeAuthSession(tempSession)
 
     try {
       const user = await userService.getCurrentProfile(role)
       const session: AuthSession = {
-        accessToken: data.token,
+        accessToken: response.token,
         user,
       }
-
       writeAuthSession(session)
       return session
     } catch (error) {
-      setApiAccessToken(null)
+      // If profile fetch fails, clear the temp session and re-throw
+      clearAuthSession()
       throw error
     }
   },
 
   getCurrentSession(): AuthSession | null {
     const session = readAuthSession()
-    setApiAccessToken(session?.accessToken ?? null)
     return session
   },
 
@@ -70,7 +76,6 @@ export const authService: AuthService = {
   },
 
   logout() {
-    setApiAccessToken(null)
     clearAuthSession()
   },
 }

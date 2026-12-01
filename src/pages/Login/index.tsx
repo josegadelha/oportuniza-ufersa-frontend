@@ -20,8 +20,8 @@ interface LoginPageProps {
 const SHOW_MOCK_HINT = import.meta.env.VITE_USE_MOCKS === 'true'
 
 function LoginPage({ onLogin, isLoading, error, clearError }: LoginPageProps) {
-  const [username, setUsername] = useState('student')
-  const [password, setPassword] = useState('oportuniza')
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
 
   useEffect(() => {

@@ -1,4 +1,4 @@
-import { api } from './api'
+import * as client from '../http/client'
 import type {
   ProfessorProfileDetails,
   ProfessorProfileUpdate,
@@ -12,10 +12,10 @@ import type { UserService } from '../userService'
 import { readAuthSession } from '../sessionStorage'
 
 export const userService: UserService = {
-  supportsExtendedProfileFields: false,
+  supportsExtendedProfileFields: true,
 
   async listInviteCandidates(signal?: AbortSignal): Promise<ProjectProposalInviteCandidate[]> {
-    const { data } = await api.get<UserProfileDetails[]>('/users', { signal })
+    const data = await client.get<UserProfileDetails[]>('/users', signal)
     return data.map(({ role, profile }) => ({
       userId: String(profile.id),
       name: profile.name,
@@ -25,32 +25,57 @@ export const userService: UserService = {
 
   async getCurrentProfile(role: UserRole, signal?: AbortSignal): Promise<UserProfileDetails> {
     if (role === 'STUDENT') {
-      const { data } = await api.get<StudentProfileDetails['profile']>('/students', { signal })
-      return { role, profile: data, extras: { skills: [], interests: [] } }
+      const profile = await client.get<StudentProfileDetails['profile']>('/students', signal)
+      const extras = await client.get<StudentProfileDetails['extras']>('/students/profile-extras', signal)
+      return { role, profile, extras }
     }
 
-    const { data } = await api.get<ProfessorProfileDetails['profile']>('/professors', { signal })
-    return { role, profile: data, extras: { researchAreas: [], researchLines: [] } }
+    const profile = await client.get<ProfessorProfileDetails['profile']>('/professors', signal)
+    const extras = await client.get<ProfessorProfileDetails['extras']>('/professors/profile-extras', signal)
+    return { role, profile, extras }
   },
 
   async getProfileById(profileId: number, signal?: AbortSignal): Promise<UserProfileDetails> {
     const session = readAuthSession()
-    if (!session || session.user.profile.id !== profileId) {
-      throw new Error('O backend atual ainda não disponibiliza consulta pública de perfis.')
-    }
-    if (session.user.role === 'STUDENT') {
-      const { data } = await api.get<StudentProfileDetails['profile']>('/students', { signal })
-      return { role: 'STUDENT', profile: data, extras: { skills: [], interests: [] } }
+    if (!session) {
+      throw new Error('Sessão não autenticada.')
     }
 
-    const { data } = await api.get<ProfessorProfileDetails['profile']>('/professors', { signal })
-    return { role: 'PROFESSOR', profile: data, extras: { researchAreas: [], researchLines: [] } }
+    // If viewing own profile, fetch current profile
+    if (session.user.profile.id === profileId) {
+      if (session.user.role === 'STUDENT') {
+        const profile = await client.get<StudentProfileDetails['profile']>('/students', signal)
+        const extras = await client.get<StudentProfileDetails['extras']>('/students/profile-extras', signal)
+        return { role: 'STUDENT', profile, extras }
+      }
+
+      const profile = await client.get<ProfessorProfileDetails['profile']>('/professors', signal)
+      const extras = await client.get<ProfessorProfileDetails['extras']>('/professors/profile-extras', signal)
+      return { role: 'PROFESSOR', profile, extras }
+    }
+
+    // Try to fetch as student profile
+    try {
+      const response = await client.get<{ profile: StudentProfileDetails['profile']; extras: StudentProfileDetails['extras'] }>(
+        `/profiles/students/${profileId}`,
+        signal
+      )
+      return { role: 'STUDENT', profile: response.profile, extras: response.extras }
+    } catch {
+      // If not found as student, try professor
+      try {
+        const response = await client.get<{ profile: ProfessorProfileDetails['profile']; extras: ProfessorProfileDetails['extras'] }>(
+          `/profiles/professors/${profileId}`,
+          signal
+        )
+        return { role: 'PROFESSOR', profile: response.profile, extras: response.extras }
+      } catch {
+        throw new Error('Perfil não encontrado.')
+      }
+    }
   },
 
   async patchStudent(input: StudentProfileUpdate, signal?: AbortSignal): Promise<StudentProfileDetails> {
-    if (input.extras.skills.length || input.extras.interests.length) {
-      throw new Error('O backend atual ainda não permite salvar habilidades ou interesses.')
-    }
     const {
       email,
       lattesUrl,
@@ -60,7 +85,7 @@ export const userService: UserService = {
       ira,
       receiveNotifications,
     } = input.profile
-    const { data } = await api.patch<StudentProfileDetails['profile']>('/students', {
+    const profile = await client.patch<StudentProfileDetails['profile']>('/students', {
       email,
       lattesUrl,
       description,
@@ -68,21 +93,30 @@ export const userService: UserService = {
       currentPeriod,
       ira,
       receiveNotifications,
-    }, { signal })
-    return { role: 'STUDENT', profile: data, extras: { skills: [], interests: [] } }
+    }, signal)
+    
+    const extras = await client.patch<StudentProfileDetails['extras']>('/students/profile-extras', {
+      skills: input.extras.skills,
+      interests: input.extras.interests,
+    }, signal)
+    
+    return { role: 'STUDENT', profile, extras }
   },
 
   async patchProfessor(input: ProfessorProfileUpdate, signal?: AbortSignal): Promise<ProfessorProfileDetails> {
-    if (input.extras.researchAreas.length || input.extras.researchLines.length) {
-      throw new Error('O backend atual ainda não permite salvar áreas de pesquisa ou linhas de atuação.')
-    }
     const { email, lattesUrl, description, department } = input.profile
-    const { data } = await api.patch<ProfessorProfileDetails['profile']>('/professors', {
+    const profile = await client.patch<ProfessorProfileDetails['profile']>('/professors', {
       email,
       lattesUrl,
       description,
       department,
-    }, { signal })
-    return { role: 'PROFESSOR', profile: data, extras: { researchAreas: [], researchLines: [] } }
+    }, signal)
+    
+    const extras = await client.patch<ProfessorProfileDetails['extras']>('/professors/profile-extras', {
+      researchAreas: input.extras.researchAreas,
+      researchLines: input.extras.researchLines,
+    }, signal)
+    
+    return { role: 'PROFESSOR', profile, extras }
   },
 }

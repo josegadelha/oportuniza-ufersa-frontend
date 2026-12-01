@@ -1,4 +1,4 @@
-import { api } from './api'
+import * as client from '../http/client'
 import type {
   CandidacyCreateRequest,
   CandidacyPatchRequest,
@@ -9,45 +9,38 @@ import type { CandidacyService } from '../candidacyService'
 
 export const candidacyService: CandidacyService = {
   async list(signal?: AbortSignal) {
-    const { data } = await api.get<CandidacyResponse[]>('/candidacies', { signal })
-    return data
+    return client.get<CandidacyResponse[]>('/candidacies', signal)
   },
 
   async listByStudent(signal?: AbortSignal) {
-    const { data } = await api.get<CandidacyResponse[]>('/students/candidacies', { signal })
-    return data
+    return client.get<CandidacyResponse[]>('/students/candidacies', signal)
   },
 
   async listByOpportunity(opportunityId: number, signal?: AbortSignal) {
-    const { data } = await api.get<CandidacyResponse[]>(`/opportunities/${opportunityId}/candidacies`, { signal })
-    return data
+    return client.get<CandidacyResponse[]>(`/opportunities/${opportunityId}/candidacies`, signal)
   },
 
   async getById(candidacyId: number, signal?: AbortSignal) {
-    const { data } = await api.get<CandidacyResponse>(`/candidacies/${candidacyId}`, { signal })
-    return data
+    return client.get<CandidacyResponse>(`/candidacies/${candidacyId}`, signal)
   },
 
   async create(input: CandidacyCreateRequest, signal?: AbortSignal) {
-    const { data } = await api.post<CandidacyResponse>(
+    return client.post<CandidacyResponse>(
       `/opportunities/${input.opportunityId}/candidacies`,
       input,
-      { signal },
+      signal,
     )
-    return data
   },
 
   async update(candidacyId: number, input: CandidacyUpdateRequest, signal?: AbortSignal) {
-    const { data } = await api.put<CandidacyResponse>(`/candidacies/${candidacyId}`, input, { signal })
-    return data
+    return client.put<CandidacyResponse>(`/candidacies/${candidacyId}`, input, signal)
   },
 
   async patch(candidacyId: number, input: CandidacyPatchRequest, signal?: AbortSignal) {
-    const { data } = await api.patch<CandidacyResponse>(`/candidacies/${candidacyId}`, input, { signal })
-    return data
+    return client.patch<CandidacyResponse>(`/candidacies/${candidacyId}`, input, signal)
   },
 
   async remove(candidacyId: number, signal?: AbortSignal) {
-    await api.delete(`/candidacies/${candidacyId}`, { signal })
+    await client.del(`/candidacies/${candidacyId}`, signal)
   },
 }
